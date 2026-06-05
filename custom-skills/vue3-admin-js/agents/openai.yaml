@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vue3 Admin JS"
+  short_description: "Vue 3 JS enterprise admin with common domestic stack."
+  default_prompt: "Use $vue3-admin-js to scaffold or extend a Vue 3 JavaScript enterprise admin system."

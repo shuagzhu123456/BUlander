@@ -1,0 +1,161 @@
+// 认证接口：负责登录、管理员资料、统计概览与退出登录请求
+import request from '../../utils/request'
+
+function toPascalCase(value = '') {
+  return String(value)
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join('')
+}
+
+function normalizeMenuPath(path = '') {
+  const value = String(path || '').trim()
+
+  if (!value) {
+    return ''
+  }
+
+  return value.startsWith('/') ? value : `/${value}`
+}
+
+function normalizeMenuTree(menuList = []) {
+  return menuList
+    .filter((item) => item && item.status === 1 && item.menu === 1)
+    .map((item) => {
+      const children = normalizeMenuTree(item.child || [])
+
+      return {
+        id: item.id,
+        parentId: item.rule_id,
+        title: item.name || '',
+        path: normalizeMenuPath(item.frontpath),
+        icon: toPascalCase(item.icon || ''),
+        order: Number(item.order || 0),
+        children,
+        raw: item
+      }
+    })
+    .sort((prev, next) => prev.order - next.order)
+}
+
+function normalizeProfilePayload(payload = {}) {
+  const roleName = payload.role?.name || ''
+
+  return {
+    userInfo: {
+      id: payload.id || 0,
+      name: payload.username || '',
+      username: payload.username || '',
+      avatar: payload.avatar || '',
+      deptName: roleName || '未分配角色',
+      role: payload.role || null,
+      super: payload.super || 0
+    },
+    roles: roleName ? [roleName] : [],
+    permissions: payload.ruleNames || [],
+    menus: normalizeMenuTree(payload.menus || [])
+  }
+}
+
+function normalizeStatisticsPanels(panelList = []) {
+  return panelList.map((item) => ({
+    title: item.title || '',
+    value: item.value ?? 0,
+    tag: item.unit || '',
+    tagTone: item.unitColor || 'primary',
+    label: item.subTitle || '',
+    total: item.subValue ?? ''
+  }))
+}
+
+// 登录接口：提交账号密码获取 token
+export async function loginApi(payload) {
+  return await request({
+    url: '/login',
+    method: 'post',
+    data: payload
+  })
+}
+
+// 管理员资料接口：获取当前管理员信息、权限点与菜单树
+export async function getInfoApi() {
+  const data = await request({
+    url: '/getinfo',
+    method: 'post'
+  })
+
+  return normalizeProfilePayload(data || {})
+}
+
+// 首页统计接口：获取首页卡片所需的统计面板数据
+export async function getStatistics1Api() {
+  const data = await request({
+    url: '/statistics1',
+    method: 'get'
+  })
+
+  return normalizeStatisticsPanels(data?.panels || [])
+}
+
+// 退出接口：通知服务端清理当前登录态
+export async function logoutApi() {
+  return await request({
+    url: '/logout',
+    method: 'post'
+  })
+}
+
+// 修改密码接口：用于后续修改管理员密码场景
+export async function changePasswordApi(data) {
+  return await request({
+    url: '/updatepassword',
+    method: 'post',
+    data
+  })
+}
+
+// -------------------- 接口书写示例：后续新增接口可直接复制修改 --------------------
+
+// GET 示例：不带参数，适合详情、配置、状态类接口
+export async function getSystemConfigApi() {
+  return await request({
+    url: '/systemconfig',
+    method: 'get'
+  })
+}
+
+// GET 示例：带 query 参数，适合列表、筛选、分页类接口
+export async function getNoticeListApi(params) {
+  return await request({
+    url: '/notice/list',
+    method: 'get',
+    params
+  })
+}
+
+// POST 示例：提交表单数据，适合新增、登录、保存类接口
+export async function createNoticeApi(data) {
+  return await request({
+    url: '/notice/create',
+    method: 'post',
+    data
+  })
+}
+
+// POST 示例：路径带 id，适合修改、审核、状态变更类接口
+export async function updateNoticeApi(id, data) {
+  return await request({
+    url: `/notice/${id}/update`,
+    method: 'post',
+    data
+  })
+}
+
+// POST 示例：只传 id 做删除或单条操作
+export async function deleteNoticeApi(id) {
+  return await request({
+    url: `/notice/${id}/delete`,
+    method: 'post'
+  })
+}
