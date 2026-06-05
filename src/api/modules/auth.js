@@ -114,6 +114,26 @@ export async function changePasswordApi(data) {
     data
   })
 }
+// echart图表接口
+export async function getechartapi(params= { type: 'hour' }) {
+  return await request({
+    url: '/statistics3',
+    method: 'get',
+    params
+  })
+}
+// 商品交易提示接口
+export async function getProductTradingTips() {
+  return await request({
+    url: '/statistics2',
+    method: 'get'
+  })
+}
+
+
+
+
+
 
 // -------------------- 接口书写示例：后续新增接口可直接复制修改 --------------------
 

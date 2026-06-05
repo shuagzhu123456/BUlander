@@ -59,8 +59,10 @@ function getMenuView(path = '') {
   const routePath = normalizeRoutePath(path)
   const indexViewPath = `../views${routePath}/index.vue`
   const listViewPath = `../views${routePath}/list.vue`
+  const parentRoutePath = routePath.replace(/\/list$/, '')
+  const parentIndexViewPath = `../views${parentRoutePath}/index.vue`
 
-  return viewModules[indexViewPath] || listViewModules[listViewPath] || fallbackView
+  return viewModules[indexViewPath] || listViewModules[listViewPath] || viewModules[parentIndexViewPath] || fallbackView
 }
 
 function flatMenuRoutes(menuList = []) {

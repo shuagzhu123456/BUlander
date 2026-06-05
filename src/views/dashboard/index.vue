@@ -1,13 +1,22 @@
 <script setup>
-// 控制台页面：负责加载首页统计数据并渲染核心经营概览卡片
-import { onMounted, ref } from "vue";
+// 控制台页面：负责加载首页统计、订单图表与快捷入口数据并渲染后台概览
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { User, ShoppingCart, Document, ChatDotRound, Picture, Bell, Setting, Ticket } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import { getStatistics1Api } from "../../api/modules/auth";
+import * as echarts from "echarts";
+import { getStatistics1Api, getechartapi, getProductTradingTips } from "../../api/modules/auth";
 
 const router = useRouter();
 const loading = ref(false);
+const chartRef = ref(null);
+const activeTrendKey = ref("week");
+const trendChartData = ref({
+	xAxis: [],
+	series: [],
+});
+let orderChartInstance = null;
+
 // 快捷入口数据：固定保留首页 8 个业务入口布局，并配置对应页面路径
 const quickEntries = [
 	{ title: "用户", icon: User, iconClass: "is-blue", path: "/user" },
@@ -56,6 +65,29 @@ const summaryCards = ref([
 	},
 ]);
 
+// 订单统计维度：用于切换柱状图时间范围
+const trendTabs = [
+	{ label: "近1个月", value: "month" },
+	{ label: "近1周", value: "week" },
+	{ label: "近24小时", value: "hour" },
+];
+
+// 店铺商品提示：展示商品审核、上架和库存预警信息
+const shopTips = ref([
+	{ value: 17, label: "审核中" },
+	{ value: 17, label: "销售中" },
+	{ value: 1, label: "已下架" },
+	{ value: 0, label: "库存预警" },
+]);
+
+// 交易提示：展示订单待处理状态统计
+const tradeTips = ref([
+	{ value: 171, label: "待付款" },
+	{ value: 16, label: "待发货" },
+	{ value: 1, label: "已发货" },
+	{ value: 17, label: "退款中" },
+]);
+
 // 统计数据拉取：接收后端 panels 并更新首页卡片展示
 async function fetchStatistics() {
 	loading.value = true;
@@ -72,8 +104,52 @@ async function fetchStatistics() {
 	}
 }
 
+// 图表数据拉取：根据统计维度获取订单趋势图数据
+async function fetchTrendChartData(trendType = activeTrendKey.value) {
+	try {
+		const data = await getechartapi({
+			type: trendType,
+		});
+
+		trendChartData.value = {
+			xAxis: Array.isArray(data?.x) ? data.x : [],
+			series: Array.isArray(data?.y) ? data.y : [],
+		};
+
+		updateOrderChart();
+	} catch (error) {
+		ElMessage.error(error?.message || "图表数据加载失败");
+	}
+}
+
+// 提示数据拉取：加载店铺商品提示与交易提示统计
+async function fetchProductTradingTips() {
+	try {
+		const data = await getProductTradingTips();
+
+		shopTips.value = Array.isArray(data?.goods) ? data.goods : [];
+		tradeTips.value = Array.isArray(data?.order) ? data.order : [];
+	} catch (error) {
+		ElMessage.error(error?.message || "提示数据加载失败");
+	}
+}
+
 onMounted(() => {
 	fetchStatistics();
+	fetchProductTradingTips();
+	nextTick(async () => {
+		initOrderChart();
+		await fetchTrendChartData(activeTrendKey.value);
+		window.addEventListener("resize", handleChartResize);
+	});
+});
+
+onBeforeUnmount(() => {
+	window.removeEventListener("resize", handleChartResize);
+	if (orderChartInstance) {
+		orderChartInstance.dispose();
+		orderChartInstance = null;
+	}
 });
 
 // 快捷入口跳转：点击常用模块卡片进入对应业务页面
@@ -84,6 +160,89 @@ function handleQuickEntry(entry) {
 	}
 
 	router.push(entry.path);
+}
+
+// 图表初始化：创建订单统计柱状图实例
+function initOrderChart() {
+	if (!chartRef.value) {
+		return;
+	}
+
+	orderChartInstance = echarts.init(chartRef.value);
+	updateOrderChart();
+}
+
+// 图表更新：根据当前接口数据重绘订单统计柱状图
+function updateOrderChart() {
+	if (!orderChartInstance) {
+		return;
+	}
+
+	orderChartInstance.setOption({
+		grid: {
+			top: 24,
+			left: 48,
+			right: 22,
+			bottom: 30,
+		},
+		tooltip: {
+			trigger: "axis",
+			axisPointer: {
+				type: "shadow",
+			},
+		},
+		xAxis: {
+			type: "category",
+			data: trendChartData.value.xAxis,
+			axisLine: {
+				lineStyle: {
+					color: "#dcdfe6",
+				},
+			},
+			axisTick: {
+				alignWithLabel: true,
+			},
+			axisLabel: {
+				color: "#909399",
+			},
+		},
+		yAxis: {
+			type: "value",
+			splitLine: {
+				lineStyle: {
+					color: "#ebeef5",
+				},
+			},
+			axisLabel: {
+				color: "#909399",
+			},
+		},
+		series: [
+			{
+				type: "bar",
+				data: trendChartData.value.series,
+				barWidth: 28,
+				itemStyle: {
+					color: "#5470c6",
+					borderRadius: [4, 4, 0, 0],
+				},
+			},
+		],
+	});
+}
+
+// 统计维度切换：点击时间按钮后切换图表展示范围
+async function handleTrendChange(trendKey) {
+	if (activeTrendKey.value === trendKey) {
+		return;
+	}
+
+	activeTrendKey.value = trendKey;
+	await fetchTrendChartData(trendKey);
+}
+
+function handleChartResize() {
+	orderChartInstance?.resize();
 }
 </script>
 
@@ -130,11 +289,88 @@ function handleQuickEntry(entry) {
 			</el-col>
 		</el-row>
 	</section>
+
+	<!-- 数据看板区：左侧订单统计，右侧店铺与交易提示 -->
+	<el-row :gutter="20" class="insight-row">
+		<el-col :xs="24" :lg="12">
+			<el-card shadow="never" class="insight-card order-chart-card">
+				<!-- 订单统计头部：切换图表时间范围 -->
+				<div class="insight-card__head">
+					<h3>订单统计</h3>
+					<div class="trend-actions">
+						<el-button
+							v-for="tab in trendTabs"
+							:key="tab.value"
+							size="small"
+							:type="activeTrendKey === tab.value ? 'primary' : 'default'"
+							plain
+							@click="handleTrendChange(tab.value)">
+							{{ tab.label }}
+						</el-button>
+					</div>
+				</div>
+
+				<!-- 订单统计图表：使用柱状图展示时间范围内订单走势 -->
+				<div ref="chartRef" class="order-chart"></div>
+			</el-card>
+		</el-col>
+
+		<el-col :xs="24" :lg="12">
+			<div class="insight-stack">
+				<el-card shadow="never" class="insight-card tip-card">
+					<!-- 店铺提示头部：展示店铺及商品提醒标签 -->
+					<div class="insight-card__head">
+						<h3>店铺及商品提示</h3>
+						<el-tag type="danger" effect="plain">店铺及商品提示</el-tag>
+					</div>
+
+					<!-- 店铺提示内容：展示审核、上架及库存统计 -->
+					<el-row :gutter="18">
+						<el-col v-for="item in shopTips" :key="item.label" :span="6">
+							<div class="tip-item">
+								<strong>{{ item.value }}</strong>
+								<span>{{ item.label }}</span>
+							</div>
+						</el-col>
+					</el-row>
+				</el-card>
+
+				<el-card shadow="never" class="insight-card tip-card">
+					<!-- 交易提示头部：展示待处理交易提醒标签 -->
+					<div class="insight-card__head">
+						<h3>交易提示</h3>
+						<el-tag type="danger" effect="plain">需要立即处理的交易订单</el-tag>
+					</div>
+
+					<!-- 交易提示内容：展示交易环节待办状态统计 -->
+					<el-row :gutter="18">
+						<el-col v-for="item in tradeTips" :key="item.label" :span="6">
+							<div class="tip-item">
+								<strong>{{ item.value }}</strong>
+								<span>{{ item.label }}</span>
+							</div>
+						</el-col>
+					</el-row>
+				</el-card>
+			</div>
+		</el-col>
+	</el-row>
 </template>
 
 <style scoped lang="scss">
 .dashboard-page {
 	width: 100%;
+}
+
+.insight-row {
+	margin-top: 20px;
+}
+
+.insight-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: 100%;
 }
 
 .quick-entry-row {
@@ -276,9 +512,107 @@ function handleQuickEntry(entry) {
 	}
 }
 
+.insight-card {
+	border: 1px solid #ebeef5;
+	border-radius: 6px;
+	box-shadow: none;
+
+	:deep(.el-card__body) {
+		padding: 0;
+	}
+}
+
+.insight-card__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px 18px;
+	border-bottom: 1px solid #ebeef5;
+
+	h3 {
+		margin: 0;
+		font-size: 16px;
+		font-weight: 500;
+		color: #303133;
+	}
+}
+
+.trend-actions {
+	display: flex;
+	gap: 10px;
+
+	:deep(.el-button) {
+		min-width: 84px;
+		margin-left: 0;
+	}
+}
+
+.order-chart-card {
+	height: 100%;
+}
+
+.order-chart {
+	height: 340px;
+	padding: 18px 12px 12px;
+}
+
+.tip-card {
+	:deep(.el-card__body) {
+		padding: 18px;
+	}
+
+	:deep(.el-tag) {
+		color: #f56c6c;
+		border-color: #fbc4c4;
+	}
+}
+
+.tip-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 92px;
+	background: #f7f8fa;
+	border-radius: 4px;
+
+	strong {
+		font-size: 22px;
+		font-weight: 500;
+		line-height: 1;
+		color: #303133;
+	}
+
+	span {
+		margin-top: 14px;
+		font-size: 14px;
+		color: #606266;
+	}
+}
+
 @media (max-width: 1200px) {
 	.dashboard-page :deep(.el-col) {
 		margin-bottom: 20px;
+	}
+
+	.insight-row :deep(.el-col) {
+		margin-bottom: 20px;
+	}
+}
+
+@media (max-width: 768px) {
+	.insight-card__head {
+		gap: 12px;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.trend-actions {
+		flex-wrap: wrap;
+	}
+
+	.tip-item {
+		margin-bottom: 12px;
 	}
 }
 

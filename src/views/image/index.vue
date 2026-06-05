@@ -1,8 +1,7 @@
-<script setup>
-// 图库模块入口页：承接后台布局路由并复用列表页内容
-import ImageList from "./list.vue";
-</script>
+<script setup></script>
 
 <template>
-	<ImageList />
+	<div>图库管理</div>
 </template>
+
+<style lang="scss" scoped></style>

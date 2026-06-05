@@ -24,8 +24,27 @@ const router = useRouter();
 const userStore = useUserStore();
 
 const menuItems = computed(() => userStore.menus);
-
 const activeMenu = computed(() => route.path);
+const defaultOpeneds = computed(() => (props.collapsed ? [] : findDashboardOpeneds(menuItems.value)));
+
+function findDashboardOpeneds(menuList = [], parentIndexes = []) {
+	for (const item of menuList) {
+		const currentIndex = item.path || `menu-${item.id}`;
+
+		if (item.path === "/dashboard") {
+			return parentIndexes;
+		}
+
+		if (Array.isArray(item.children) && item.children.length > 0) {
+			const result = findDashboardOpeneds(item.children, [...parentIndexes, currentIndex]);
+			if (result.length) {
+				return result;
+			}
+		}
+	}
+
+	return [];
+}
 
 function handleSelect(index) {
 	if (!index || String(index).startsWith("menu-")) {
@@ -55,18 +74,20 @@ function handleToggleCollapse() {
 		</div>
 
 		<!-- 菜单导航区：根据权限菜单渲染可访问页面 -->
-		<el-menu
-			:default-active="activeMenu"
-			:default-openeds="menuItems.map((item) => item.path || `menu-${item.id}`)"
-			:collapse="collapsed"
-			:collapse-transition="false"
-			background-color="transparent"
-			text-color="rgba(255, 255, 255, 0.72)"
-			active-text-color="#ffffff"
-			unique-opened
-			@select="handleSelect">
-			<AppSidebarItem v-for="item in menuItems" :key="item.id" :item="item" />
-		</el-menu>
+		<div class="sidebar-menu-wrap">
+			<el-menu
+				:default-active="activeMenu"
+				:default-openeds="defaultOpeneds"
+				:collapse="collapsed"
+				:collapse-transition="false"
+				background-color="transparent"
+				text-color="rgba(255, 255, 255, 0.72)"
+				active-text-color="#ffffff"
+				unique-opened
+				@select="handleSelect">
+				<AppSidebarItem v-for="item in menuItems" :key="item.id" :item="item" />
+			</el-menu>
+		</div>
 
 		<el-empty v-if="menuItems.length === 0" description="暂无可用菜单" :image-size="72" />
 	</div>
@@ -76,8 +97,9 @@ function handleToggleCollapse() {
 .sidebar-shell {
 	display: flex;
 	flex-direction: column;
-	height: 100%;
+	height: 100vh;
 	padding: 20px 14px;
+	overflow: hidden;
 }
 
 .brand-panel {
@@ -139,6 +161,28 @@ function handleToggleCollapse() {
 	}
 }
 
+.sidebar-menu-wrap {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-right: 4px;
+	scrollbar-gutter: stable;
+}
+
+.sidebar-menu-wrap::-webkit-scrollbar {
+	width: 6px;
+}
+
+.sidebar-menu-wrap::-webkit-scrollbar-thumb {
+	background: rgba(148, 163, 184, 0.32);
+	border-radius: 999px;
+}
+
+.sidebar-menu-wrap::-webkit-scrollbar-track {
+	background: transparent;
+}
+
 :deep(.el-menu) {
 	border-right: none;
 }
@@ -183,5 +227,17 @@ function handleToggleCollapse() {
 
 :deep(.el-empty__description p) {
 	color: rgba(255, 255, 255, 0.62);
+}
+
+@media (max-width: 960px) {
+	.sidebar-shell {
+		height: auto;
+		overflow: visible;
+	}
+
+	.sidebar-menu-wrap {
+		overflow: visible;
+		padding-right: 0;
+	}
 }
 </style>

@@ -41,12 +41,14 @@ function toggleSidebar() {
 <style scoped lang="scss">
 .layout-shell {
 	display: flex;
-	min-height: 100vh;
+	height: 100vh;
 	background: var(--app-bg-page);
+	overflow: hidden;
 }
 
 .layout-sidebar {
 	width: 240px;
+	flex-shrink: 0;
 	background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
 	color: #fff;
 	box-shadow: 12px 0 32px rgba(15, 23, 42, 0.12);
@@ -62,10 +64,14 @@ function toggleSidebar() {
 	flex: 1;
 	flex-direction: column;
 	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
 }
 
 .layout-content {
 	flex: 1;
+	min-height: 0;
+	overflow: auto;
 	padding: 24px;
 }
 
