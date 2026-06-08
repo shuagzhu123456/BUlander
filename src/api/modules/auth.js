@@ -129,6 +129,46 @@ export async function getProductTradingTips() {
     method: 'get'
   })
 }
+// 图库列表
+export async function getImageliebiao(page = 1,params= { limit: '10'}) {
+  return await request({
+    url: `/image_class/${page}`,
+    method: 'get',
+    params
+  })
+}
+// 增加图库分类
+export async function addGallery(data) {
+  return await request({
+    url: '/image_class',
+    method: 'post',
+    data
+  })
+}
+// 修改图库分类名称
+export async function modifyGallery(id, data) {
+  return await request({
+    url: `/image_class/${id}`,
+    method: 'post',
+    data
+  })
+}
+// 删除图库分类
+export async function deleteGallery(id) {
+  return await request({
+    url: `/image_class/${id}/delete`,
+    method: 'post'
+  })
+}
+// 指定分类下的图片列表
+export async function getClassifiedImages(id,page = 1,params) {
+  return await request({
+    url: `/image_class/${id}/image/${page}`,
+    method: 'get',
+    params
+  })
+}
+
 
 
 
