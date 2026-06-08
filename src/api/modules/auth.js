@@ -168,6 +168,22 @@ export async function getClassifiedImages(id,page = 1,params) {
     params
   })
 }
+//图片上传接口
+export async function uploadImage(data) {
+  return await request({
+    url: '/image/upload',
+    method: 'post',
+    data
+  })
+}
+// 删除图片接口
+export async function deleteImage(data) {
+  return await request({
+    url: '/image/delete_all',
+    method: 'post',
+    data
+  })
+}
 
 
 

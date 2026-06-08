@@ -1,8 +1,8 @@
-<script setup>
-// 公告模块入口页：承接后台布局路由并复用列表页内容
-import NoticeList from "./list.vue";
-</script>
-
+<!-- 公告 -->
 <template>
-	<NoticeList />
+	<div>公告</div>
 </template>
+
+<script setup></script>
+
+<style lang="scss" scoped></style>

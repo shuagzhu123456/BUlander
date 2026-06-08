@@ -1,10 +1,6 @@
 <script setup>
-// 图片内容区组件：负责卡片宫格展示、空状态渲染和卡片操作事件抛出
+// 图片内容区组件：负责图片卡片展示、空状态渲染和卡片操作事件抛出
 const props = defineProps({
-	modelValue: {
-		type: [String, Number],
-		default: "",
-	},
 	list: {
 		type: Array,
 		default: () => [],
@@ -39,11 +35,7 @@ const props = defineProps({
 	},
 });
 
-const emit = defineEmits(["update:modelValue", "select", "rename", "delete"]);
-
-function getItemId(item) {
-	return item?.[props.idKey];
-}
+const emit = defineEmits(["rename", "delete"]);
 
 function getItemTitle(item) {
 	return item?.[props.titleKey] ?? "";
@@ -53,10 +45,10 @@ function getItemImage(item) {
 	return item?.[props.imageKey] ?? "";
 }
 
-function handleSelect(item) {
-	const value = getItemId(item);
-	emit("update:modelValue", value);
-	emit("select", value, item);
+// 预览组件要求传入图片数组
+function getPreviewSrcList(item) {
+	const imageUrl = getItemImage(item);
+	return imageUrl ? [imageUrl] : [];
 }
 
 function handleRename(item) {
@@ -70,11 +62,18 @@ function handleDelete(item) {
 
 <template>
 	<div class="image-content-area">
-		<!-- 图片宫格区：用于展示卡片列表和当前选中状态 -->
+		<!-- 图片宫格区：用于展示图片卡片列表 -->
 		<el-row v-if="list.length > 0" :gutter="20">
-			<el-col v-for="item in list" :key="getItemId(item)" :xs="24" :sm="12" :md="8" :xl="6">
-				<div class="image-card" :class="{ 'is-active': modelValue === getItemId(item) }" @click="handleSelect(item)">
-					<img :src="getItemImage(item)" :alt="getItemTitle(item)" class="image-card__preview" />
+			<el-col v-for="item in list" :key="item?.[idKey]" :xs="24" :sm="12" :md="8" :xl="6">
+				<div class="image-card">
+					<el-image
+						:src="getItemImage(item)"
+						:alt="getItemTitle(item)"
+						class="image-card__preview"
+						fit="cover"
+						:preview-src-list="getPreviewSrcList(item)"
+						preview-teleported
+						:initial-index="0" />
 					<p class="image-card__name">{{ getItemTitle(item) }}</p>
 					<div class="image-card__actions">
 						<el-button text @click.stop="handleRename(item)">{{ renameText }}</el-button>
@@ -101,39 +100,32 @@ function handleDelete(item) {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: 14px 14px 16px;
+	padding: 10px;
 	margin-bottom: 20px;
-	cursor: pointer;
 	background: #fff;
 	border: 1px solid #ebeef5;
 	border-radius: 6px;
 	transition:
 		box-shadow 0.2s ease,
-		transform 0.2s ease,
-		border-color 0.2s ease;
+		transform 0.2s ease;
 
 	&:hover {
-		box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+		box-shadow: 0 5px 10px rgba(15, 23, 42, 0.08);
 		transform: translateY(-2px);
-	}
-
-	&.is-active {
-		border-color: #409eff;
-		box-shadow: 0 10px 24px rgba(64, 158, 255, 0.12);
 	}
 }
 
 .image-card__preview {
 	display: block;
 	width: 100%;
-	height: 170px;
+	height: 150px;
 	object-fit: cover;
 	border-radius: 6px;
 }
 
 .image-card__name {
 	width: 100%;
-	margin: 14px 0 12px;
+	margin: 6px;
 	overflow: hidden;
 	font-size: 14px;
 	color: #303133;

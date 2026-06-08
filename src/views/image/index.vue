@@ -5,26 +5,29 @@ import { ElMessage } from "element-plus";
 import BaseDrawer from "../../components/BaseDrawer.vue";
 import ImageContentArea from "../../components/ImageContentArea.vue";
 import Imagefenlei from "../../components/Imagefenlei.vue";
+import Upload from "../../components/Upload.vue";
 import imagePlaceholder from "../../assets/mr-1.jpg";
-import { addGallery, deleteGallery, getClassifiedImages, getImageliebiao, modifyGallery } from "../../api/modules/auth";
+import { addGallery, deleteGallery, deleteImage, getClassifiedImages, getImageliebiao, modifyGallery, uploadImage } from "../../api/modules/auth";
 
 const categoryPageSize = 6;
 const imagePageSize = 8;
 
-// 页面状态：维护左右两侧分页和当前选中项
+// 页面状态：维护左右两侧分页和当前选中分类
 const currentCategoryPage = ref(1);
 const currentImagePage = ref(1);
 const activeCategoryId = ref("");
-const activeImageId = ref("");
 const categoryTotalCount = ref(0);
 const imageTotalCount = ref(0);
 
-// 抽屉状态：控制新增和编辑分类弹层及提交态
+// 抽屉与弹窗状态：控制新增、编辑和上传弹层
 const createCategoryDrawerVisible = ref(false);
 const editCategoryDrawerVisible = ref(false);
+const uploadDialogVisible = ref(false);
 const createCategorySubmitting = ref(false);
 const editCategorySubmitting = ref(false);
+const uploadSubmitting = ref(false);
 const editingCategoryId = ref("");
+const uploadFileList = ref([]);
 
 // 表单引用：用于新增和编辑分类表单校验
 const createCategoryFormRef = ref();
@@ -61,7 +64,6 @@ const totalCategoryPages = computed(() => Math.max(1, Math.ceil(categoryTotalCou
 const pagedCategories = computed(() => categories.value);
 
 // 图片列表：直接消费当前分类当前页后端返回的数据
-const currentImages = computed(() => imageList.value);
 const pagedCurrentImages = computed(() => imageList.value);
 
 // 分类列表拉取：按页获取左侧分类数据并同步默认选中项
@@ -124,11 +126,10 @@ onMounted(() => {
 	fetchImageCategories();
 });
 
-// 分类选择：切换分类时联动右侧图片列表并重置右侧分页
+// 分类选择：切换分类时联动右侧图片列表并重置分页
 async function handleSelectCategory(categoryId) {
 	activeCategoryId.value = categoryId;
 	currentImagePage.value = 1;
-	activeImageId.value = "";
 	await fetchClassifiedImages(categoryId, 1);
 }
 
@@ -185,9 +186,14 @@ async function handleDeleteCategory(item) {
 	}
 }
 
-// 上传图片入口：暂保留示例提示
+// 上传图片入口：点击后打开上传对话框
 function handleUploadImage() {
-	ElMessage.success("已触发“上传图片”示例操作");
+	if (!activeCategoryId.value) {
+		ElMessage.warning("请先选择左侧图片分类");
+		return;
+	}
+
+	uploadDialogVisible.value = true;
 }
 
 // 图片重命名入口：暂保留示例提示
@@ -195,20 +201,33 @@ function handleRenameImage(imageName) {
 	ElMessage.success(`已触发“${imageName}”重命名示例操作`);
 }
 
-// 图片删除入口：暂保留示例提示
-function handleDeleteImage(imageName) {
-	ElMessage.warning(`已触发“${imageName}”删除示例操作`);
+// 图片删除入口：调用删除接口并刷新当前分类下的图片列表
+async function handleDeleteImage(item) {
+	if (!item?.id) {
+		return;
+	}
+
+	try {
+		await deleteImage({
+			ids: [item.id],
+		});
+
+		ElMessage.success(`${item.name || "图片"} 删除成功`);
+
+		if (imageList.value.length === 1 && currentImagePage.value > 1) {
+			currentImagePage.value -= 1;
+		}
+
+		await fetchClassifiedImages(activeCategoryId.value, currentImagePage.value);
+	} catch (error) {
+		ElMessage.error(error?.message || "图片删除失败");
+	}
 }
 
 // 图片分页切换：翻页时联动当前分类下的后端图片列表
 async function handleImagePageChange(page) {
 	currentImagePage.value = page;
-	activeImageId.value = "";
 	await fetchClassifiedImages(activeCategoryId.value, page);
-}
-
-function handleSelectImage(imageId) {
-	activeImageId.value = imageId;
 }
 
 function handleRenameImageCard(item) {
@@ -216,7 +235,38 @@ function handleRenameImageCard(item) {
 }
 
 function handleDeleteImageCard(item) {
-	handleDeleteImage(item.name);
+	handleDeleteImage(item);
+}
+
+// 图片上传提交：选择文件后调用上传接口并刷新当前分类图片列表
+async function handleUploadRequest(options) {
+	if (!activeCategoryId.value) {
+		ElMessage.warning("请先选择左侧图片分类");
+		return;
+	}
+
+	const formData = new FormData();
+	formData.append("image_class_id", activeCategoryId.value);
+	formData.append("img[]", options.file);
+	uploadSubmitting.value = true;
+
+	try {
+		const data = await uploadImage(formData);
+		options.onSuccess?.(data);
+		ElMessage.success("图片上传成功");
+		await fetchClassifiedImages(activeCategoryId.value, currentImagePage.value);
+	} catch (error) {
+		options.onError?.(error);
+		ElMessage.error(error?.message || "图片上传失败");
+	} finally {
+		uploadSubmitting.value = false;
+	}
+}
+
+// 上传成功收尾：清理上传列表并关闭上传弹窗
+function handleUploadSuccess() {
+	uploadFileList.value = [];
+	uploadDialogVisible.value = false;
 }
 
 // 新增表单重置：关闭抽屉时恢复新增表单初始值
@@ -347,10 +397,8 @@ async function handleSubmitEditCategory() {
 			<el-col :xs="24" :lg="18">
 				<el-card shadow="never" class="image-panel image-gallery-panel">
 					<ImageContentArea
-						v-model="activeImageId"
 						:list="pagedCurrentImages"
 						empty-description="当前分类暂无图片"
-						@select="handleSelectImage"
 						@rename="handleRenameImageCard"
 						@delete="handleDeleteImageCard" />
 
@@ -428,6 +476,22 @@ async function handleSubmitEditCategory() {
 				</div>
 			</template>
 		</BaseDrawer>
+
+		<!-- 上传对话框：用于承载图片上传组件 -->
+		<el-dialog v-model="uploadDialogVisible" title="上传图片" width="640px" destroy-on-close>
+			<Upload
+				v-model:file-list="uploadFileList"
+				action=""
+				name="img"
+				accept="image/*"
+				multiple
+				:limit="9"
+				:disabled="uploadSubmitting"
+				:http-request="handleUploadRequest"
+				description="支持拖拽或点击上传图片"
+				tip="请选择图片后自动上传到当前分类"
+				@success="handleUploadSuccess" />
+		</el-dialog>
 	</section>
 </template>
 
