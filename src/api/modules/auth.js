@@ -184,6 +184,37 @@ export async function deleteImage(data) {
     data
   })
 }
+// 公告列表
+export async function getAnnouncement(page,params) {
+  return await request({
+    url: `/notice/${page}`,
+    method: 'get',
+    params
+  })
+}
+// 新增公告
+export async function addNotification(data) {
+  return await request({
+    url: '/notice',
+    method: 'post',
+    data
+  })
+}
+// 修改公告
+export async function modifyNotification(id, data) {
+  return await request({
+    url: `/notice/${id}`,
+    method: 'post',
+    data
+  })
+}
+// 删除公告
+export async function deleteNotification(id) {
+  return await request({
+    url: `/notice/${id}/delete`,
+    method: 'post'
+  })
+}
 
 
 
