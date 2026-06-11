@@ -215,6 +215,60 @@ export async function deleteNotification(id) {
     method: 'post'
   })
 }
+// 获取管理员列表
+export async function getAdminList(page,params) {
+  return await request({
+    url: `/manager/${page}`,
+    method: 'get',
+    params
+  })
+}
+// 修改管理员状态
+export async function modifyAdminStatus(id, data) {
+  return await request({
+    url: `/manager/${id}/update_status`,
+    method: 'post',
+    data
+  })
+}
+// 新增管理员
+export async function addAdmin(data) {
+  return await request({
+    url: '/manager',
+    method: 'post',
+    data
+  })
+}
+// 修改管理员信息
+export async function modifyAdmin(id, data) {
+  return await request({
+    url: `/manager/${id}`,
+    method: 'post',
+    data
+  })
+}
+// 删除管理员
+export async function deleteAdmin(id) {
+  return await request({
+    url: `/manager/${id}/delete`,
+    method: 'post'
+  })
+}
+// 菜单权限列表
+export async function getMenuList() {
+  return await request({
+    url: '/rule/1',
+    method: 'get'
+  })
+}
+
+//获取角色列表
+export async function getRoleList(page) {
+  return await request({
+    url: `/role/${page}`,
+    method: 'get'
+  })
+}
 
 
 
