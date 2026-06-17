@@ -1,6 +1,10 @@
 <script setup>
-// 图片内容区组件：负责图片卡片展示、空状态渲染和卡片操作事件抛出
+// 图片内容区组件：负责图片卡片展示、空状态渲染和可选的单选能力
 const props = defineProps({
+	modelValue: {
+		type: [String, Number],
+		default: "",
+	},
 	list: {
 		type: Array,
 		default: () => [],
@@ -33,9 +37,21 @@ const props = defineProps({
 		type: Number,
 		default: 96,
 	},
+	selectable: {
+		type: Boolean,
+		default: false,
+	},
+	showActions: {
+		type: Boolean,
+		default: true,
+	},
 });
 
-const emit = defineEmits(["rename", "delete"]);
+const emit = defineEmits(["update:modelValue", "select", "rename", "delete"]);
+
+function getItemId(item) {
+	return item?.[props.idKey];
+}
 
 function getItemTitle(item) {
 	return item?.[props.titleKey] ?? "";
@@ -51,6 +67,21 @@ function getPreviewSrcList(item) {
 	return imageUrl ? [imageUrl] : [];
 }
 
+function isSelected(item) {
+	return props.modelValue === getItemId(item);
+}
+
+// 卡片选择：当组件开启 selectable 时，对外抛出单选结果
+function handleSelect(item) {
+	if (!props.selectable) {
+		return;
+	}
+
+	const value = getItemId(item);
+	emit("update:modelValue", value);
+	emit("select", value, item);
+}
+
 function handleRename(item) {
 	emit("rename", item);
 }
@@ -64,8 +95,11 @@ function handleDelete(item) {
 	<div class="image-content-area">
 		<!-- 图片宫格区：用于展示图片卡片列表 -->
 		<el-row v-if="list.length > 0" :gutter="20">
-			<el-col v-for="item in list" :key="item?.[idKey]" :xs="24" :sm="12" :md="8" :xl="6">
-				<div class="image-card">
+			<el-col v-for="item in list" :key="getItemId(item)" :xs="24" :sm="12" :md="8" :xl="6">
+				<div
+					class="image-card"
+					:class="{ 'is-selectable': selectable, 'is-selected': isSelected(item) }"
+					@click="handleSelect(item)">
 					<el-image
 						:src="getItemImage(item)"
 						:alt="getItemTitle(item)"
@@ -75,10 +109,13 @@ function handleDelete(item) {
 						preview-teleported
 						:initial-index="0" />
 					<p class="image-card__name">{{ getItemTitle(item) }}</p>
-					<div class="image-card__actions">
+
+					<div v-if="showActions" class="image-card__actions">
 						<el-button text @click.stop="handleRename(item)">{{ renameText }}</el-button>
 						<el-button text type="danger" @click.stop="handleDelete(item)">{{ deleteText }}</el-button>
 					</div>
+
+					<div v-if="selectable && isSelected(item)" class="image-card__selected-mark">已选中</div>
 				</div>
 			</el-col>
 		</el-row>
@@ -97,6 +134,7 @@ function handleDelete(item) {
 }
 
 .image-card {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -107,12 +145,22 @@ function handleDelete(item) {
 	border-radius: 6px;
 	transition:
 		box-shadow 0.2s ease,
-		transform 0.2s ease;
+		transform 0.2s ease,
+		border-color 0.2s ease;
 
 	&:hover {
 		box-shadow: 0 5px 10px rgba(15, 23, 42, 0.08);
 		transform: translateY(-2px);
 	}
+}
+
+.image-card.is-selectable {
+	cursor: pointer;
+}
+
+.image-card.is-selected {
+	border-color: #409eff;
+	box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.12);
 }
 
 .image-card__preview {
@@ -140,6 +188,17 @@ function handleDelete(item) {
 	justify-content: center;
 	gap: 10px;
 	width: 100%;
+}
+
+.image-card__selected-mark {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 4px 8px;
+	font-size: 12px;
+	color: #fff;
+	background: rgba(64, 158, 255, 0.92);
+	border-radius: 999px;
 }
 
 @media (max-width: 768px) {

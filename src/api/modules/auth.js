@@ -269,6 +269,155 @@ export async function getRoleList(page) {
     method: 'get'
   })
 }
+// 获取商品规格列表
+export async function getGoodsSpecificationList(page) {
+  return await request({
+    url: `/skus/${page}`,
+    method: 'get'
+  })
+}
+// 批量删除商品规格
+export async function deleteGoodsSpecification(data) {
+  return await request({
+    url: '/skus/delete_all',
+    method: 'post',
+    data
+  })
+}
+// 新增商品规格
+export async function addGoodsSpecification(data) {
+  return await request({
+    url: '/skus',
+    method: 'post',
+    data
+  })
+}
+// 修改商品规格
+export async function modifyGoodsSpecification(id, data) {
+  return await request({
+    url: `/skus/${id}`,
+    method: 'post',
+    data
+  })
+}
+// 修改商品规格状态
+export async function modifyGoodsSpecificationStatus(id, data) {
+  return await request({
+    url: `/skus/${id}/update_status`,
+    method: 'post',
+    data
+  })
+}
+// 获取优惠券列表
+export async function getCouponList(page) {
+  return await request({
+    url: `/coupon/${page}`,
+    method: 'get'
+  })
+}
+// 新增优惠券
+export async function addCoupon(data) {
+  return await request({
+    url: '/coupon',
+    method: 'post',
+    data
+  })
+}
+//修改优惠券
+export async function modifyCoupon(id, data) {
+  return await request({
+    url: `/coupon/${id}`,
+    method: 'post',
+    data
+  })
+}
+//删除优惠券
+export async function deleteCoupon(id) {
+  return await request({
+    url: `/coupon/${id}/delete`,
+    method: 'post'
+  })
+}
+// 失效优惠券
+export async function invalidCoupon(id, data) {
+  return await request({
+    url: `/coupon/${id}/update_status`,
+    method: 'post',
+    data
+  })
+}
+// 获取商品列表
+export async function getGoodsList(page, params) {
+  return await request({
+    url: `/goods/${page}`,
+    method: 'get',
+    params
+  })
+}
+// 新增商品
+export async function addGoods(data) {
+  return await request({
+    url: '/goods',
+    method: 'post',
+    data
+  })
+}
+// 修改商品
+export async function modifyGoods(id, data) {
+  return await request({
+    url: `/goods/${id}`,
+    method: 'post',
+    data
+  })
+}
+//批量删除商品
+export async function deleteGoods(data) {
+  return await request({
+    url: '/goods/delete_all',
+    method: 'post',
+    data
+  })
+}
+//添加商品规格
+export async function addGoodsSpecificationApi(data) {
+  return await request({
+    url: '/goods_skus_card',
+    method: 'post',
+    data
+  })
+}
+//修改商品规格
+export async function modifyGoodsSpecificationApi(id, data) {
+  return await request({
+    url: `/goods_skus_card/${id}`,
+    method: 'post',
+    data
+  })
+}
+//删除商品规格
+export async function deleteGoodsSpecificationApi(id) {
+  return await request({
+    url: `/goods_skus_card/${id}/delete`,
+    method: 'post'
+  })
+}
+// 添加商品规格值
+export async function addGoodsSpecificationValueApi(data) {
+  return await request({
+    url: '/goods_skus_card_value',
+    method: 'post',
+    data
+  })
+}
+//删除商品规格值
+export async function deleteGoodsSpecificationValueApi(id) {
+  return await request({
+    url: `/goods_skus_card_value/${id}/delete`,
+    method: 'post'
+  })
+}
+
+
 
 
 

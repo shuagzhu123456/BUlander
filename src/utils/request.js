@@ -1,6 +1,8 @@
 // 请求工具：负责 axios 实例、鉴权注入和统一响应处理
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import pinia from '../store'
+import { useUserStore } from '../store/modules/user'
 import { clearAuthStorage, getToken } from './auth'
 
 const request = axios.create({
@@ -8,6 +10,17 @@ const request = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API || '/admin',
   timeout: 10000
 })
+
+function handleUnauthorized() {
+  const userStore = useUserStore(pinia)
+
+  if (userStore.token || userStore.hasLoadedProfile) {
+    userStore.resetState()
+    return
+  }
+
+  clearAuthStorage()
+}
 
 request.interceptors.request.use(
   (config) => {
@@ -33,7 +46,7 @@ request.interceptors.response.use(
         ElMessage.error(message || '请求失败')
 
         if (code === 401) {
-          clearAuthStorage()
+          handleUnauthorized()
         }
 
         return Promise.reject(new Error(message || '请求失败'))
@@ -50,12 +63,19 @@ request.interceptors.response.use(
     return data
   },
   (error) => {
-    const errorMessage = error.message === 'Network Error'
-      ? '网络异常，请检查本地代理或后端服务'
-      : (error.message || '请求异常，请稍后重试')
+    // 错误消息透传：优先展示后端返回的业务提示，其次再回退到通用文案
+    const backendMessage = error.response?.data?.msg || error.response?.data?.message
+    const errorMessage = backendMessage
+      || (error.message === 'Network Error'
+        ? '网络异常，请检查本地代理或后端服务'
+        : (error.message || '请求异常，请稍后重试'))
+
+    if (error.response?.status === 401) {
+      handleUnauthorized()
+    }
 
     ElMessage.error(errorMessage)
-    return Promise.reject(error)
+    return Promise.reject(new Error(errorMessage))
   }
 )
 
